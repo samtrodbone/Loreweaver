@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Loreweaver</string>
+    <string name="tagline_welcome">Turn any manuscript, PDF, or story excerpt into a living world and hearthside folk tales.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="forge_new_world">Forge a New World</string>
+    <string name="empty_archive_title">Your Story Hearth Awaits</string>
+    <string name="empty_archive_subtitle">Upload a PDF, text document, or paste any narrative. Loreweaver reads its plot, setting, era, and cast to spin folk-tale side stories.</string>
+    <string name="analyze_and_forge">Analyze &amp; Forge World</string>
+    <string name="weave_folk_tale">Weave Folk Tale</string>
+</resources>

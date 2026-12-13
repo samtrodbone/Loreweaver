@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "LiteraryWorld": {
+      "title": "LiteraryWorld",
+      "description": "A literary world forged from an uploaded PDF, document, or pasted text, capturing the main plot basis, setting, era, themes, and characters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "title": { "type": "string", "description": "Title of the forged literary world" },
+        "sourceName": { "type": "string", "description": "Original document filename or excerpt label" },
+        "sourceType": { "type": "string", "enum": ["PDF", "DOCUMENT", "PASTED"], "description": "Source input format" },
+        "sourceExcerpt": { "type": "string", "description": "Short opening snippet of the source work" },
+        "mainPlotBasis": { "type": "string", "description": "How the central plot underpins the world's lore and conflicts" },
+        "settingAndPlace": { "type": "string", "description": "Physical geography, atmosphere, and cultural landscape" },
+        "timeAndEra": { "type": "string", "description": "Time period, epoch, and temporal mood" },
+        "folkloreVoice": { "type": "string", "description": "Recommended or chosen oral storytelling voice" },
+        "themes": { "type": "array", "description": "Bounded list of core literary motifs and themes" },
+        "characters": { "type": "array", "description": "Bounded list of characters extracted for side stories" },
+        "taleCount": { "type": "integer", "description": "Count of folk tales spun in this world" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "sourceName",
+        "sourceType",
+        "mainPlotBasis",
+        "settingAndPlace",
+        "timeAndEra",
+        "folkloreVoice",
+        "themes",
+        "characters",
+        "taleCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FolkTale": {
+      "title": "FolkTale",
+      "description": "An oral-tradition side story spun around specific characters within a LiteraryWorld.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "worldId": { "type": "string", "description": "Parent LiteraryWorld document ID" },
+        "title": { "type": "string", "description": "Folk tale title" },
+        "epigraph": { "type": "string", "description": "Short traditional opening proverb or invocation" },
+        "storyBody": { "type": "string", "description": "Full folk tale narrative prose" },
+        "moralProverb": { "type": "string", "description": "Closing folk wisdom or moral" },
+        "traditionStyle": { "type": "string", "description": "Oral storytelling tradition used" },
+        "featuredCharacters": { "type": "array", "description": "Character names starring in the side story" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update" }
+      },
+      "required": [
+        "userId",
+        "worldId",
+        "title",
+        "storyBody",
+        "traditionStyle",
+        "featuredCharacters",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/worlds/{worldId}": {
+      "schema": { "$ref": "#/entities/LiteraryWorld" },
+      "description": "User-scoped literary worlds derived from documents, PDFs, or pasted text."
+    },
+    "/users/{userId}/worlds/{worldId}/tales/{taleId}": {
+      "schema": { "$ref": "#/entities/FolkTale" },
+      "description": "Folk tale side stories belonging to a specific literary world."
+    }
+  }
+}

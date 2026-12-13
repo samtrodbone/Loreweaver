@@ -1,0 +1,6 @@
+{
+  "name": "Loreweaver",
+  "description": "Literary analyzer and folktale weaver that turns documents, PDFs, and pasted text into living worlds and character-driven side stories.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

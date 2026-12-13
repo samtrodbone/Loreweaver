@@ -1,0 +1,135 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidWorld(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 240 &&
+             data.sourceType in ['PDF', 'DOCUMENT', 'PASTED'] &&
+             (!('sourceExcerpt' in data) || (data.sourceExcerpt is string && data.sourceExcerpt.size() <= 2000)) &&
+             data.mainPlotBasis is string && data.mainPlotBasis.size() >= 1 && data.mainPlotBasis.size() <= 6000 &&
+             data.settingAndPlace is string && data.settingAndPlace.size() >= 1 && data.settingAndPlace.size() <= 4000 &&
+             data.timeAndEra is string && data.timeAndEra.size() >= 1 && data.timeAndEra.size() <= 2000 &&
+             data.folkloreVoice is string && data.folkloreVoice.size() >= 1 && data.folkloreVoice.size() <= 160 &&
+             data.themes is list && data.themes.size() <= 10 &&
+             (data.themes.size() == 0 || data.themes[0] is string) &&
+             data.characters is list && data.characters.size() <= 16 &&
+             (data.characters.size() == 0 || data.characters[0] is map) &&
+             data.taleCount is int && data.taleCount >= 0 && data.taleCount <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTale(data, worldId) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.worldId is string &&
+             data.worldId == worldId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+             (!('epigraph' in data) || (data.epigraph is string && data.epigraph.size() <= 800)) &&
+             data.storyBody is string && data.storyBody.size() >= 1 && data.storyBody.size() <= 40000 &&
+             (!('moralProverb' in data) || (data.moralProverb is string && data.moralProverb.size() <= 800)) &&
+             data.traditionStyle is string && data.traditionStyle.size() >= 1 && data.traditionStyle.size() <= 160 &&
+             data.featuredCharacters is list && data.featuredCharacters.size() <= 16 &&
+             (data.featuredCharacters.size() == 0 || data.featuredCharacters[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/worlds/{worldId} {
+      allow get: if isOwner(userId) && isValidId(worldId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(worldId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'sourceName', 'sourceType',
+                         'mainPlotBasis', 'settingAndPlace', 'timeAndEra',
+                         'folkloreVoice', 'themes', 'characters', 'taleCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'sourceName', 'sourceType', 'sourceExcerpt',
+                         'mainPlotBasis', 'settingAndPlace', 'timeAndEra',
+                         'folkloreVoice', 'themes', 'characters', 'taleCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWorld(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(worldId) &&
+                       isValidWorld(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['taleCount', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'folkloreVoice', 'mainPlotBasis', 'settingAndPlace',
+                           'timeAndEra', 'themes', 'characters', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(worldId);
+
+      match /tales/{taleId} {
+        allow get: if isOwner(userId) && isValidId(worldId) && isValidId(taleId);
+        allow list: if isOwner(userId) && isValidId(worldId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(worldId) &&
+                         isValidId(taleId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/worlds/$(worldId)) &&
+                         incoming().keys().hasAll([
+                           'userId', 'worldId', 'title', 'storyBody',
+                           'traditionStyle', 'featuredCharacters', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'worldId', 'title', 'epigraph', 'storyBody',
+                           'moralProverb', 'traditionStyle', 'featuredCharacters',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTale(incoming(), worldId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(worldId) &&
+                         isValidId(taleId) &&
+                         isValidTale(incoming(), worldId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().worldId == existing().worldId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'epigraph', 'storyBody', 'moralProverb',
+                           'traditionStyle', 'featuredCharacters', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(worldId) && isValidId(taleId);
+      }
+    }
+  }
+}
